@@ -1,0 +1,42 @@
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+*.log
+*.tmp
+build/
+dist/
+
+# 排除所有图片文件（如果不需要版本控制）
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.bmp
+
+# 排除输出目录（训练结果、模型权重等）
+outputs/
+inference_samples/
+
+# 排除大文件类型
+*.pth
+*.h5
+*.npz
+*.zip
+*.tar.gz
+*.7z
+image/Format_recognition/data/
+image/Compressed_recognition/datasets/
+
+# 数据集和输出文件
+image/Format_recognition/data/
+image/Compressed_recognition/datasets/
+image/Format_recognition/outputs/
+*.tar.gz
+*.zip
+*.png
+*.jpg
+*.jpeg
+*.pth
+*.h5
+*.npz
