@@ -1,0 +1,28 @@
+# T2T-CHM13 DNA LM — Python 依赖（Phase 1）。
+#
+# 重要：本机运行的是 Hygon DCU 专用 PyTorch 构建
+#     torch==2.5.1+das.opt1.dtk2604
+# （由 conda 环境 Genesis2.5.1 提供；通过模拟 CUDA API 暴露 torch.cuda.*，
+#   设备名 K100_AI，bf16 可用，nvidia-smi 不存在）。
+# 因此【不要】在本环境执行 `pip install torch` —— PyPI 版本会替换 DCU 构建、
+# 导致 torch.cuda 不可用。下面 torch 行仅用于文档化版本约束，安装时请跳过。
+#
+# 安装方式（环境内已满足大部分）：
+#   source /work/home/lifex/qinxiao/miniconda3/etc/profile.d/conda.sh
+#   conda activate Genesis2.5.1
+#   pip install -r requirements.txt        # torch 会被 pip 自动跳过（已满足约束）
+
+# --- 核心（环境内已装，仅记录约束） ---
+torch>=2.1.0                     # 已提供：2.5.1+das.opt1.dtk2604（DCU 构建，勿重装）
+numpy>=1.24,<2.0                 # 已装：1.26.4
+PyYAML>=6.0                      # 已装：6.0.3
+tqdm>=4.60                       # 已装：4.68.3
+
+# --- 测试 ---
+pytest>=7.0                      # 已装：9.1.1
+
+# --- 本地日志（可选；离线 TensorBoard，无外部服务） ---
+tensorboard>=2.10                # 已装：2.21.0
+
+# --- 可选：若因果 LM 采用 Hugging Face 实现才需要（原生 PyTorch 实现不需要） ---
+# transformers>=4.40,<5.0        # 已装：4.57.5

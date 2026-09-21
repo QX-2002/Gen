@@ -1,0 +1,17 @@
+# Independent DNA-MVP steganalysis detector configuration
+data:
+  fasta: dataset/T2Ths1/hs1.fa
+  train_contigs: [chr1, chr2, chr3, chr4]
+  test_contigs: [chr22]
+n_images: 10
+n_variants: 12
+dna_length: 512
+k_values: [1, 2, 3, 4]
+test_fraction: 0.3
+val_fraction: 0.2
+seed: 42
+cnn_length: 512
+cnn_epochs: 15
+cnn_batch_size: 16
+cnn_lr: 0.001
+out_dir: artifacts/detectors/mvp_smoke

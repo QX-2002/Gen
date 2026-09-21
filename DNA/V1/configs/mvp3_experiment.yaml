@@ -1,0 +1,47 @@
+# MVP3 experiment configuration (see MVP3.md).
+version: mvp3
+
+protocol3:
+  # per-block payload capacity and inner arithmetic DNA length (multiple of 4)
+  block_payload_bytes: 32
+  dna_block_len: 320
+  ecc_inner: 0        # shortened RS parity bytes inside the source
+  ecc_outer: 16       # RS parity bytes over DNA bytes (4 bases -> 1 byte)
+  probability_total: 65536
+
+cover_adaptive:
+  fit_contigs: [chr21]        # train/validation only
+  eval_contigs: [chr22]       # held out
+  length: 512
+  bins: 64
+  gc_strength: 0.4
+  cpg_strength: 0.1
+  gc_window: 64
+  max_gc_bias: 2.0
+  max_cpg_bias: 1.5
+  blind: true                 # always also report blind mode separately
+
+payload:
+  split: train
+  n_images: 100
+  n_variants: 6
+  source_bytes: 100
+
+noise:
+  rates: [0.0, 0.001, 0.005, 0.01, 0.02]
+  seeds: 3
+
+detectors:
+  kinds: [kmer, mlp, cnn]
+  views: [full, prefix_32, body_32, mask_0.25, block_start, block_end]
+  test_fraction: 0.3
+  val_fraction: 0.2
+  cnn_epochs: 20
+  cnn_length: 512
+  bootstrap: 2000
+
+vqvae:
+  checkpoint: artifacts/checkpoints/vqvae_mvp_full/best.pt
+  checkpoint_4x4: artifacts/checkpoints/vqvae_mvp_lat4/best.pt
+  latent_grid: [8, 8]
+  codebook_size: 256

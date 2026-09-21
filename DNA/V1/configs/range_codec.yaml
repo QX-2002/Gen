@@ -1,0 +1,15 @@
+# Independent DNA-MVP fixed-integer range codec protocol
+version: 1
+codec_id: 1
+probability_total: 65536
+context_length: 2048
+baselines: [fixed_2bit_uniform, uniform_range, markov6_range, dna_lm_range, calibrated_dna_lm_range]
+constraints:
+  max_homopolymer: 4
+  banned_motifs: []
+  gc_min: null
+  gc_max: null
+ecc:
+  enabled: false
+  type: reed_solomon
+  parity: 32

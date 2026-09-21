@@ -1,0 +1,16 @@
+# Development experiment: 10 CIFAR-10 train images, method comparison.
+# (beam sizes 4/8 keep the LM runtime ~1.2 h; beam 16/32 are covered by the
+# single-image beam ablation.  Full-scale runs need explicit user approval.)
+
+run_id: dev10_20260830
+split: train
+image_ids: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+methods:
+  - fixed_2bit
+  - random_codebook
+  - rule_greedy
+  - lm_greedy
+  - lm_beam
+beam_sizes: [4, 8]
+seed: 42
+context_windows: [128]

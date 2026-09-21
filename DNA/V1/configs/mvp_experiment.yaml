@@ -1,0 +1,22 @@
+# Independent DNA-MVP experiment configuration
+codec:
+  version: 1
+  probability_total: 65536
+  constraints:
+    max_homopolymer: 4
+    banned_motifs: []
+    gc_min: null
+    gc_max: null
+image:
+  split: test
+  image_ids: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+vqvae_checkpoint: artifacts/checkpoints/vqvae_mvp/smoke.pt
+lm_checkpoint: artifacts/checkpoints/dna_lm_mvp_smoke/latest.pt
+calibration: artifacts/calibration/dinuc_mvp.json
+models: [fixed_2bit_uniform, uniform_range, markov6_range, dna_lm_range, calibrated_dna_lm_range]
+ecc_parity: 0
+data:
+  fasta: dataset/T2Ths1/hs1.fa
+  test_contigs: [chr22]
+  reference_bases: 500000
+out_dir: artifacts/experiments/mvp_smoke

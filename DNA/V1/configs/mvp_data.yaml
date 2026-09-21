@@ -1,0 +1,9 @@
+# Independent DNA-MVP data configuration
+fasta: dataset/T2Ths1/hs1.fa
+cifar_dir: dataset/cifar-10-batches-py
+manifest: artifacts/manifests/genome_manifest_mvp.json
+val_contigs: [chr21]
+test_contigs: [chr22]
+exclude_contigs: [chrM, MT]
+smoke_max_bases_per_contig: 400000
+dev_max_bases_per_contig: 4000000

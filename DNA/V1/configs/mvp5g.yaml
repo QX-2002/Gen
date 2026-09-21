@@ -1,0 +1,68 @@
+version: mvp5g_v1
+
+protocol:
+  codec_id: 5
+  total: 256
+  salt_bytes: 6
+  block_payload_bytes: null   # null -> choose from data.blocks
+  ecc_outer: 16
+  parity_modeled: false
+  ecc_inner: 0
+
+frame:
+  width: 32
+  height: 32
+  latent_grid: 8
+  latent_count: 64
+  latent_coding: raw          # raw | entropy
+
+latent_entropy:
+  total: 4096
+  fit_images: 2000
+  fit_split: train
+
+data:
+  split: test
+  images: 100
+  variants: 6
+  image_offset: 0
+  seed: 42
+
+lm:
+  kind: lm                    # lm | markov6 | markov8
+  checkpoint: artifacts/checkpoints/dna_lm_full_ft/best.pt
+  temperature: 1.0
+
+calibration:
+  kind: marginal_calibrated_lm
+  train_contig: chr21
+  train_bases: 4000000
+  sample_bases: 400000
+  kmer_order: 6
+  local_window: 100
+  n_buckets: 10
+  profile_bins: 16
+  gc_strength: 0.35
+  cpg_strength: 0.10
+
+vqvae:
+  checkpoint: artifacts/checkpoints/vqvae_mvp_full/best.pt
+
+detector:
+  negatives: 600
+  negative_contig: chr22
+  negative_tolerance: 0.02
+  views: [full, prefix_8, prefix_32, body_8, body_32, body_64, body_128,
+          block_start, block_end, data, ecc]
+  detectors: [kmer, mlp, cnn, transformer]
+  cnn_epochs: 12
+  cnn_length: 512
+  seed: 42
+
+noise:
+  rates: [0.0, 0.001, 0.005, 0.01, 0.02]
+  blocks: [1, 2, 4, 8]
+  ecc: [0, 8, 16]
+
+device: cuda:0
+batch_pad: 64

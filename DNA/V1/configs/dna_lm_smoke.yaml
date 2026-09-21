@@ -1,0 +1,74 @@
+# =============================================================================
+# T2T-CHM13 DNA causal language model — 冒烟（smoke）训练配置
+#
+# 目的：用真实 dataset/T2Ths1/hs1.fa 的小规模数据端到端验证工程流水线
+#      （manifest -> 训练 step -> validation -> checkpoint 保存/恢复 -> 评分/采样），
+#      不追求模型质量，绝不声称模型学到 T2T 风格。
+#
+# 规模（提示词建议区间内）：
+#   模型 2 layers / hidden 128 / 4 heads / context 128（intermediate 4x=512）
+#   数据 1M train bases / 100K val / 100K test，训练 20 steps
+# 命令：conda run -n Genesis2.5.1 python train_dna_lm.py --config configs/dna_lm_smoke.yaml
+# 结构同 dna_lm_small.yaml：顶层=训练参数，model: 块，data: 块。
+# =============================================================================
+
+# --- training ---
+seed: 42
+optimizer: adamw
+learning_rate: 3.0e-4
+weight_decay: 0.1
+betas: [0.9, 0.95]
+warmup_ratio: 0.02
+scheduler: cosine
+gradient_clip_norm: 1.0
+micro_batch_size: 4
+gradient_accumulation_steps: 2   # 有效 batch = 4 x 2 = 8 序列 x 128 = 1,024 tokens/step
+precision: auto                  # DCU 上解析为 bf16；CPU 自动 fp32
+eval_precision: fp32
+max_steps: 20
+max_epochs: 0
+eval_interval: 5
+eval_batches: 4                  # 冒烟时限制验证 batch 数，加快循环
+save_interval: 5                 # 每 5 步保存一次，便于立即验证 resume
+# checkpoint 轮转：保留最近 5 个 step checkpoint；每 10000 步（正整数倍）的
+# 里程碑 checkpoint 永不删除；latest.pt / best.pt（validation CE 改善时原子保存）
+# 永不删除。keep_last_checkpoints=0 关闭轮转（保留全部，旧行为）。
+keep_last_checkpoints: 5
+milestone_interval: 10000
+log_interval: 1
+num_workers: 2
+device: auto
+run_name: dna_lm_smoke
+checkpoint_dir: artifacts/checkpoints
+log_dir: artifacts/logs
+use_tensorboard: false
+log_csv: true
+min_free_disk_gb: 1.0
+max_unk_ratio: 0.05
+
+# --- model ---
+model:
+  model_type: causal_transformer
+  vocab_size: 9
+  num_layers: 2
+  hidden_size: 128
+  num_attention_heads: 4
+  intermediate_size: 512
+  context_length: 128
+  dropout: 0.0
+  tie_input_output_embeddings: true
+  position_encoding: rope
+
+# --- data ---
+data:
+  data_dir: dataset/T2Ths1
+  val_contigs: [chr21]
+  test_contigs: [chr22]
+  exclude_contigs: [chrM]
+  include_sex_in_train: true
+  context_length: 128
+  max_train_bases: 1000000
+  max_val_bases: 100000
+  max_test_bases: 100000
+  seed: 42
+  chunk_size: 1048576

@@ -1,0 +1,66 @@
+# Codec v1: reversible CIFAR-10 grayscale -> T2T-style DNA codec
+# All search/constraint/scorer weights live here (never hard-coded).
+
+codec:
+  codec_id: dna_codec_v1
+  codebook_path: artifacts/codebooks/codebook_v1.json
+  nibble_bits: 4
+  nt_per_codeword: 4
+  candidates_per_nibble: 8
+  build_seed: 20260830
+  max_intra_codeword_homopolymer: 3
+  gc_min_per_codeword: 1
+  gc_max_per_codeword: 3
+
+frame:
+  version: 1
+  magic: "D2I1"
+  width: 32
+  height: 32
+  ecc_enabled: false
+  crc_coverage: "header + payload (excludes the crc field)"
+
+constraints:
+  max_homopolymer: 4            # hard, across codeword boundaries
+  banned_motifs: []             # hard; e.g. ["GGTCTC"] restriction sites
+  gc_target: 0.42               # soft global target (T2T-CHM13 ~0.41)
+  gc_window_size: 100           # soft local window
+  gc_min: 0.40
+  gc_max: 0.60
+  homopolymer_soft_threshold: 3
+  kmer_penalty_k: 0             # 0 disables the optional k-mer proxy penalty
+  kmer_penalty_window: 200
+
+search:
+  default_method: rule_greedy
+  beam_size: 32                 # default for lm_beam (1/4/8/16/32/64 supported)
+  seed: 42
+  lambda_gc: 1.0
+  lambda_gc_global: 2.0
+  lambda_homopolymer: 1.0
+  lambda_motif: 2.0
+  lambda_kmer: 0.0
+  context_window: 128           # None -> model context_length (2048); 256/512 ablated
+  max_batch: 256
+  markov_order: 6               # optional markov_beam (GPU-free scorer)
+  strict: true                  # dead-end -> fail loudly (never undecodable)
+  relaxed_homopolymer_cap: 6
+
+scorer:
+  checkpoint: artifacts/checkpoints/dna_lm_small_v12/best.pt
+  device: auto                  # auto -> cuda if available else cpu
+  reference_context_window: null
+
+output:
+  encoded_root: artifacts/encoded
+  decoded_root: artifacts/decoded
+  experiments_root: artifacts/experiments
+  fasta_width: 80
+
+t2t_style_reference:
+  fasta: dataset/T2Ths1/hs1.fa
+  contig: chr22                 # held-out (model test split, never trained)
+  start: 25000000
+  length: 2000000
+  out: artifacts/t2t_ref/chr22_ref_stats.json
+  k_values: [1, 2, 3, 4, 6]

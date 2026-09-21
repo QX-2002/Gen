@@ -1,0 +1,11 @@
+# Independent DNA-MVP VQ-VAE smoke configuration
+model_version: dna_mvp_vqvae_v1
+input_size: 32
+latent_size: 8
+codebook_size: 256
+embedding_dim: 64
+batch_size: 32
+learning_rate: 0.0002
+max_steps: 100
+seed: 42
+artifacts_root: artifacts/checkpoints/vqvae_mvp

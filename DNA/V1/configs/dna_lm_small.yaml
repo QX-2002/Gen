@@ -1,0 +1,91 @@
+# =============================================================================
+# T2T-CHM13 DNA causal language model — 正式训练配置（V1.2：85M / ctx 2048）
+#
+# 结构遵循 dna_lm.training.TrainingConfig 契约：
+#   * 顶层 = 训练参数（已知字段；未知键会落入 extra 并被忽略）
+#   * model: 块 → dna_lm.model.CausalDNAModel / DNAConfig
+#   * data:  块 → dna_lm.dataset（SplitConfig 兼容键）
+# 模型：decoder-only GPT 风格 Transformer，单碱基 tokenizer（词表 9），85.1M 参数。
+# 数据：dataset/T2Ths1/hs1.fa（流式读取；validation=chr21，test=chr22，chrM 排除）。
+# 命令：conda run -n Genesis2.5.1 python train_dna_lm.py --config configs/dna_lm_small.yaml
+# 注意：本配置由 scripts_dev/mem_ctx_sweep.py 在 64 GiB 单卡实测选定：
+#       85M @ ctx2048 x B64 = 131,072 tokens/step，峰值显存约 51.7 GiB（78.9%）。
+#       约 1 个 epoch（3.0e9 tokens）≈ 22,900 步。请先阅读 README 资源估算再启动。
+# =============================================================================
+
+# --- training（顶层） ---
+seed: 42
+optimizer: adamw
+# V1/V1.1 实测：10.65M 模型峰值 LR 1e-4（warmup 中 7.5e-5 即达 V1 全程最佳）；3e-4 会失稳。
+# V1.2 实测（85M）逐档降 LR：3e-5 失稳（val 冲 1.5–1.6）；2e-5 仍漂移（1.278→1.315@3500）；
+# 1.5e-5 段曾刷新 best（val 1.2660@2500）但 val 随后连续上漂（1.266→1.324@4500，且伴随
+# grad 尖峰 38–238）。故 V1.2d 降至 1e-5（最后一档），从 best.pt（step 2500）续跑。
+learning_rate: 1.0e-5
+weight_decay: 0.1
+betas: [0.9, 0.95]
+warmup_ratio: 0.05              # 1150 步线性爬坡（85M 模型，低 LR 缓启）
+scheduler: cosine
+gradient_clip_norm: 1.0
+# mem_ctx_sweep 实测：85M @ ctx2048 时 B64 峰值 51.7 GiB（79%）；B128 会 OOM，勿加大。
+micro_batch_size: 64
+gradient_accumulation_steps: 1   # 有效 batch = 64 序列 x 2048 = 131,072 tokens/step
+# precision: auto 等价于提示词中的 bf16_if_supported_else_fp16_else_fp32
+#（DCU 实测 bf16 可用 → 解析为 bf16；CPU 自动回退 fp32）
+precision: auto
+eval_precision: fp32
+max_steps: 23000                 # ~1 epoch（3.0e9 tokens / 131072 tokens-per-step ≈ 22,900 步）
+max_epochs: 0                    # 0 = 不限制，按 max_steps 停止
+eval_interval: 500
+save_interval: 2000
+# checkpoint 轮转：保留最近 5 个 step checkpoint；每 10000 步（正整数倍）的
+# 里程碑 checkpoint 永不删除；latest.pt / best.pt（validation CE 改善时原子保存）
+# 永不删除。keep_last_checkpoints=0 关闭轮转（保留全部，旧行为）。
+keep_last_checkpoints: 5
+milestone_interval: 10000
+log_interval: 10
+num_workers: 4
+device: auto                     # auto → cuda:0（本机为 DCU，torch.cuda 可用），无 GPU 时 CPU
+run_name: dna_lm_small
+checkpoint_dir: artifacts/checkpoints
+log_dir: artifacts/logs
+use_tensorboard: true            # 本地 TensorBoard，无外部服务
+log_csv: true
+min_free_disk_gb: 5.0            # checkpoint 保存前检查磁盘空间
+max_unk_ratio: 0.05              # UNK 比例超过 5% 时明确报错
+
+# --- model（85.1M：mem_ctx_sweep 实测 51.7 GiB @ ctx2048×B64，吞吐约 57–64k tok/s） ---
+model:
+  model_type: causal_transformer
+  vocab_size: 9                  # [PAD],[BOS],[EOS],[UNK],A,C,G,T,N
+  num_layers: 12
+  hidden_size: 768
+  num_attention_heads: 12
+  intermediate_size: 3072
+  context_length: 2048
+  dropout: 0.1
+  tie_input_output_embeddings: true
+  position_encoding: rope
+  attention_backend: auto        # DCU BF16 使用 SDPA/flash；CPU 安全回退 eager
+
+# --- data（SplitConfig 兼容键；写入 artifacts/manifests，绝不写 dataset/） ---
+data:
+  data_dir: dataset/T2Ths1
+  cache: true
+  cache_dir: artifacts/cache/fasta  # 复用持久化稀疏索引，避免训练/恢复/评估重扫3.18GB
+  # fasta_glob: ["*.fa", "*.fasta", "*.fna", "*.fa.gz", "*.fasta.gz", "*.fna.gz"]
+  val_contigs: [chr21]
+  test_contigs: [chr22]
+  exclude_contigs: [chrM]        # chrX/chrY 默认进入训练集（include_sex_in_train）
+  include_sex_in_train: true
+  context_length: 2048
+  max_train_bases: null          # 正式训练：不设上限（全基因组）
+  max_val_bases: 1000000
+  max_test_bases: 1000000
+  seed: 42
+  chunk_size: 1048576            # 流式读取块大小（1 MiB），内存不随基因组线性增长
+  # N（"未知碱基"）target 不可预测、纯噪声：开启后 N 目标位置改写为 PAD，
+  # 从 loss 与准确率指标中排除（train/val/test 一致）；输入侧 N 仍保留在上下文中。
+  ignore_n_in_loss: true
+  # 后续消融可用（当前层未消费时忽略）：
+  # strict_iupac: false          # 模糊 IUPAC 码→N 并统计
+  # reverse_complement: false    # 默认关闭

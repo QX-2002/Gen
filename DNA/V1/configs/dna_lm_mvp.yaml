@@ -1,0 +1,33 @@
+# Independent DNA-MVP causal LM configuration (from-scratch fallback)
+model:
+  model_type: decoder_only_causal_transformer
+  vocab_size: 9
+  num_layers: 6
+  hidden_size: 384
+  num_attention_heads: 6
+  intermediate_size: 1536
+  context_length: 2048
+  position_encoding: rope
+  dropout: 0.1
+  objective: next_base_prediction
+training:
+  window: 2048
+  batch_size: 8
+  grad_accum: 1
+  lr: 0.0003
+  weight_decay: 0.1
+  warmup_steps: 50
+  max_steps: 200
+  eval_interval: 50
+  checkpoint_interval: 100
+  log_interval: 10
+  grad_clip: 1.0
+  seed: 42
+  bf16: true
+  device: auto
+  run_name: dna_lm_mvp_smoke
+  out_dir: artifacts/checkpoints/dna_lm_mvp_smoke
+data:
+  max_bases_per_contig: 400000
+  max_total_bases: 10000000
+  max_val_bases: 2000000

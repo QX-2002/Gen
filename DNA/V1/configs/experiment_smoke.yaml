@@ -1,0 +1,15 @@
+# Smoke experiment: 1 CIFAR-10 test image, all methods (fast).
+# Used for the §20 acceptance smoke and to measure per-image cost.
+
+run_id: smoke_20260830
+split: test
+methods:
+  - fixed_2bit
+  - random_codebook
+  - rule_greedy
+  - lm_greedy
+  - lm_beam
+beam_sizes: [4, 8]        # lm_beam sizes run in this experiment
+image_ids: [0]
+seed: 42
+context_windows: [512]    # scorer context window (None -> model max)

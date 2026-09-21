@@ -1,0 +1,55 @@
+# MVP4 experiment configuration: joint high-order modelling and
+# detector-in-the-loop calibration.
+name: mvp4
+env: Genesis2.5.1
+
+data:
+  store: artifacts/data/t2t
+  split: train
+  cifar_split: test
+  cover_contigs: [chr21]          # train/validation only
+  held_out_contig: chr22          # final detector test
+
+model:
+  lm_checkpoint: artifacts/checkpoints/dna_lm_full_ft/best.pt
+  calibration: artifacts/calibration/mvp2_p2_iter_composite.json
+  vqvae_checkpoint: artifacts/checkpoints/vqvae_mvp_full/best.pt
+  vqvae_4x4_checkpoint: artifacts/checkpoints/vqvae_mvp_lat4/smoke.pt
+
+phase0_protocol:
+  total: 256                       # portable main protocol
+  block_payload_bytes: 32
+  ecc_outer: [0, 8, 16]
+  parity_modeled: [true, false]    # model-coded vs raw append
+  salt_bytes: 6
+  rates: [0.0, 0.001, 0.005, 0.01, 0.02, 0.05]
+
+phase1_detectors:
+  n_pos: 600
+  n_neg: 600
+  detectors: [kmer, mlp, cnn, transformer]
+  views: [full, prefix_32, body_128, block_start, block_end, ecc]
+  grouped_by: [image_id, variant, contig]
+  bootstrap: 1000
+
+phase2_calibration:
+  cover_representations: [global, window, compressed]
+  black_box_search:
+    gc_strength: [0.2, 0.35, 0.5]
+    cpg_strength: [0.0, 0.1]
+    smooth: [2, 8]
+  held_out_contig: chr22
+
+phase3_vqvae:
+  latent: 8x8
+  blocks: [1, 2, 4, 8]
+  ecc_outer: [0, 8, 16]
+  rates: [0.0, 0.001, 0.005, 0.01, 0.02, 0.05]
+
+acceptance:
+  portable_codec: true
+  noiseless_payload_exact: true
+  block_isolation: true
+  ecc_in_detector_analysis: true
+  latent_vs_image_error_separate: true
+  detector_grouping: true

@@ -17,7 +17,7 @@ dist/
 # 排除输出目录（训练结果、模型权重等）
 outputs/
 inference_samples/
-
+.claude
 # 排除大文件类型
 *.pth
 *.h5
@@ -27,6 +27,8 @@ inference_samples/
 *.7z
 image/Format_recognition/data/
 image/Compressed_recognition/datasets/
+DNA/datasets/
+DNA/V1/dataset/
 
 # 数据集和输出文件
 image/Format_recognition/data/

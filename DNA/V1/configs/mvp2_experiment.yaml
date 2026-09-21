@@ -1,0 +1,37 @@
+# MVP2 experiment configuration: stream protocol + host-matched calibration
+protocol:
+  version: 2
+  header_bytes: 12          # magic, nonce, version, codec, flags, reserved, frame_len
+  source_bytes: 100         # 12 + 88-byte frame for a 64-byte latent payload
+  probability_total: 65536
+  batched_gpu: true
+  batch_size: 64
+calibration:
+  components: [gc, local_gc, dinuc, kmer]
+  kmer_order: 6
+  local_window: 100
+  n_buckets: 10
+  min_shrink_count: 50
+  max_bias: 3.0
+  fit_contigs: [chr1, chr2, chr3]   # held-in host contigs
+  fit_bases: 100000000
+  sample_bases: 5000000
+constraints:
+  hard_max_homopolymer: null         # replaced by the data-fit soft bias
+  runlength_bias: from_validation
+  gc_target: from_validation
+  gc_strength: 0.5
+  allow_relax: true
+iterative:
+  iterations: 3
+  sample_seqs: 400
+  lr_run: 0.6
+  lr_kmer: 0.3
+evaluation:
+  n_images: 100
+  n_variants: 6
+  neg_contigs: [chr4, chr5, chr6, chr7, chr8, chr9]     # held-out host contigs
+  reference_contigs: [chr4, chr5, chr6, chr7, chr8, chr9]
+  trims: [0, 32]
+  detectors: [kmer, mlp, cnn]
+  cnn_epochs: 20
